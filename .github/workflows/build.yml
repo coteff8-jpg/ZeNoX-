@@ -1,0 +1,28 @@
+name: Build APK
+on: [push, workflow_dispatch]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: |
+          if [ -n "$KEY" ]; then
+            mkdir -p ~/.android
+            echo "$KEY" | base64 -d > ~/.android/debug.keystore
+          fi
+        env:
+          KEY: ${{ secrets.ZENOX_KEY }}
+      - run: unzip ZeNoX_project.zip -d app
+      - run: flutter create --platforms=android --project-name koda .
+        working-directory: app
+      - run: flutter build apk --release
+        working-directory: app
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ github.run_number }}
+          files: app/build/app/outputs/flutter-apk/app-release.apk
